@@ -30,6 +30,17 @@ class AvatarWindow(QMainWindow):
         self.playing_special = False
         self.special_cooldown = 0.0
         self.last_seen_backspace = 0.0
+        self.combo = 0
+        self.combo_threshold = 20
+
+        self.anim_offsets = {
+            "idle":  (0, 0),
+            "walk":  (0, 0),
+            "run":   (0, 0),
+            "jump":  (0, 0),
+            "dodge": (0, 0),
+            "atk":   (-150, 0),  # shift left to compensate for slash
+        }
 
         # setup timer
         self.timer = QTimer()
@@ -49,8 +60,10 @@ class AvatarWindow(QMainWindow):
            550, 550
         )
 
-        screen = QApplication.primaryScreen().geometry()
-        self.move(screen.width() - 560, screen.height() - 520)
+        screen = QApplication.primaryScreen().geometry()         
+        self.base_x = screen.width() - 560
+        self.base_y = screen.height() - 520
+        self.move(self.base_x, self.base_y)
 
         self.animator = animator.Animator(scale=3)
         self.key_watcher = key_watcher.KeyWatcher()
@@ -69,10 +82,21 @@ class AvatarWindow(QMainWindow):
         if self.last_seen_keypress != self.key_watcher.last_keypress:
             self.speed = min(1.0, self.speed + 0.15)
             self.last_seen_keypress = self.key_watcher.last_keypress
+            self.combo += 1
 
         self.speed *= 0.92
 
         self.display_speed += (self.speed - self.display_speed) * 0.1
+
+        # Attack Combo Check
+        if self.combo >= self.combo_threshold:
+            if time.time() - self.special_cooldown > 1.0:
+                self.playing_special = True
+                self.current_anim = self.animator.atk_frames
+                offset = self.anim_offsets["atk"]
+                self.current_frame = 0
+                self.special_cooldown = time.time()
+                self.combo = 0
 
         # Enter Check
         if self.key_watcher.last_enter != self.last_seen_enter:
@@ -92,8 +116,10 @@ class AvatarWindow(QMainWindow):
                 self.current_frame = 0
                 self.special_cooldown = time.time()
 
+        # Special Finish Block
         if self.current_frame >= len(self.current_anim) - 1:
             self.playing_special = False
+            self.current_frame = 0
 
         # Advance self.current_frame
         if self.playing_special:
@@ -115,6 +141,7 @@ class AvatarWindow(QMainWindow):
                 if self.current_anim != self.animator.idle_frames:
                     self.current_anim = self.animator.idle_frames
                     self.current_frame = 0
+                self.combo = 0
 
         # Wrap it back 0 when it exceeds the length of self.current_anim
         if self.current_frame >= len(self.current_anim):
@@ -123,6 +150,12 @@ class AvatarWindow(QMainWindow):
         frame = self.current_anim[int(self.current_frame)]
         # Convert it with pil_to_pixmap and update self.label.setPixmap()
         pilledFrame = pil_to_pixmap(frame)
+        # at the very end of tick, right before setPixmap
+        if self.current_anim == self.animator.atk_frames:
+            offset = self.anim_offsets["atk"]
+        else:
+            offset = (0, 0)
+        self.move(self.base_x + offset[0], self.base_y + offset[1])
         self.label.setPixmap(pilledFrame)
 
 def main():

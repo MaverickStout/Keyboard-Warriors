@@ -1,13 +1,18 @@
 from PIL import Image
 from PIL import ImageOps
 
+import os
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 class Animator:
     def __init__(self, scale=2):
-        self.idle_frames = self.load_strip("sprites/idle.png", frame_width=46, frame_height=55)
-        self.walk_frames = self.load_sheet("sprites/walk.png", cols=4, rows=6)
-        self.run_frames = self.load_sheet("sprites/run.png", cols=4, rows=5)
-        self.jump_frames = self.load_sheet("sprites/jump.png", cols=4, rows=6)
-        self.dodge_frames = self.load_sheet("sprites/back dodge(fx included).png", cols=4, rows=6)
+        self.idle_frames = self.load_strip(os.path.join(BASE_DIR, "sprites/idle.png"), frame_width=46, frame_height=55)
+        self.walk_frames = self.load_sheet(os.path.join(BASE_DIR, "sprites/walk.png"), cols=4, rows=6)
+        self.run_frames = self.load_sheet(os.path.join(BASE_DIR, "sprites/run.png"), cols=4, rows=5)
+        self.jump_frames = self.load_sheet(os.path.join(BASE_DIR, "sprites/jump.png"), cols=4, rows=6)
+        self.dodge_frames = self.load_sheet(os.path.join(BASE_DIR, "sprites/back dodge(fx included).png"), cols=4, rows=6)
+        self.atk_frames = self.load_sheet(os.path.join(BASE_DIR, "sprites/1x atk_merged.png"), cols=4, rows=5)
 
         self.idle_frames = [
             f.resize((f.width * scale, f.height * scale), Image.NEAREST)
@@ -49,6 +54,29 @@ class Animator:
             # left, top, right, bottom
             for f in self.dodge_frames           
         ]
+
+        self.atk_frames = [
+            f for f in self.atk_frames
+            if f.getbbox() is not None
+        ]
+
+        all_boxes = [f.getbbox() for f in self.atk_frames if f.getbbox()]
+        left = min(b[0] for b in all_boxes)
+        top = min(b[1] for b in all_boxes)
+        right = max(b[2] for b in all_boxes)
+        bottom = max(b[3] for b in all_boxes)
+
+        self.atk_frames = [
+            f.crop((left, top, right, bottom))
+            for f in self.atk_frames
+        ]
+
+        self.atk_frames = [
+            f.resize((f.width * scale, f.height * scale), Image.NEAREST)
+            for f in self.atk_frames
+        ]
+
+        # Test Prints
         print(f"dodge frame size: {self.dodge_frames[0].size}")
 
         def find_content_bounds(frame):
@@ -58,6 +86,10 @@ class Animator:
         print(f"run frame 0 bounds: {find_content_bounds(self.run_frames[0])}")
         print(f"jump frame 0 bounds: {find_content_bounds(self.jump_frames[0])}")
         print(f"dodge frame 0 bounds: {find_content_bounds(self.dodge_frames[0])}")
+        print(f"run frame 0 size: {self.run_frames[0].size}")
+        print(f"atk frame 0 size: {self.atk_frames[0].size}")
+        print(f"jump frame 0 size: {self.jump_frames[0].size}")
+        print(f"dodge frame 0 size: {self.dodge_frames[0].size}")
 
     def load_strip(self, path, frame_width, frame_height):
         # load the image, then loop across it horizontally
@@ -99,6 +131,7 @@ class Animator:
                 frame_list.append(img_target.crop((left, top, right, bottom)))
         
         return frame_list
+    
 # sanity check   
 if __name__ == "__main__":
     a = Animator()
@@ -107,3 +140,4 @@ if __name__ == "__main__":
     print(f"run frames: {len(a.run_frames)}")
     print(f"jump frames: {len(a.jump_frames)}")
     print(f"dodge frames: {len(a.dodge_frames)}")
+    print(f"atk frames: {len(a.atk_frames)}")
