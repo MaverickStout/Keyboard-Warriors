@@ -5,10 +5,12 @@ from pynput.keyboard import Key
 
 class KeyWatcher: 
     def __init__(self):
+        # Instance Variables
         self.speed = 0.0
         self.last_keypress = 0.0
         self.last_enter = 0.0
         self.last_backspace = 0.0
+        self.caps_lock_on = False
 
         # start listener in background thread
         self.thread = threading.Thread(target=self._start_listener, daemon=True)
@@ -25,4 +27,6 @@ class KeyWatcher:
             self.last_enter = now
         elif key == Key.backspace:
             self.last_backspace = now
+        elif key == Key.caps_lock:
+            self.caps_lock_on = not self.caps_lock_on
         self.last_keypress = now

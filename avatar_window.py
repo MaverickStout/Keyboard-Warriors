@@ -31,15 +31,18 @@ class AvatarWindow(QMainWindow):
         self.special_cooldown = 0.0
         self.last_seen_backspace = 0.0
         self.combo = 0
-        self.combo_threshold = 20
+        self.combo_threshold = 40
         self.idle_start = time.time()
+        self.crouch_state = "none" # entering | held | exiting
+        self.last_seen_caps = False
+        self.halfway = 0
 
         self.anim_offsets = {
             "idle":  (0, 0),
             "walk":  (0, 0),
             "run":   (0, 0),
             "jump":  (0, -36),
-            "dodge": (-150, -36),
+            "dodge": (-120, -10),
             "healing": (0, -36),
             "atk":   (-150, 0),  # shift left to compensate for slash
         }
@@ -84,7 +87,8 @@ class AvatarWindow(QMainWindow):
         if self.last_seen_keypress != self.key_watcher.last_keypress:
             self.speed = min(1.0, self.speed + 0.15)
             self.last_seen_keypress = self.key_watcher.last_keypress
-            self.combo += 1
+            if self.display_speed >= 0.5:
+                self.combo += 1
 
         self.speed *= 0.92
 
@@ -120,17 +124,27 @@ class AvatarWindow(QMainWindow):
 
         # Special Finish Block
         if self.current_frame >= len(self.current_anim) - 1:
-            self.playing_special = False
-            self.current_frame = 0
+            if self.crouch_state == "exiting":
+                self.crouch_state = "none"
+                self.current_anim = self.animator.idle_frames
+                self.current_frame = 0
+            else:
+                self.playing_special = False
+                self.current_frame = 0
 
         # Advance self.current_frame Block
-        if self.playing_special:
+        if self.crouch_state == "held" and self.current_anim == self.animator.crouching_frames:
+            self.current_frame = self.halfway  # freeze here
+        elif self.playing_special or self.current_anim == self.animator.crouching_frames:
             self.current_frame += 1
         else:
             self.current_frame += 0.5 + (self.speed * 12)
 
+        if self.crouch_state == "entering" and self.current_frame >= self.halfway:
+            self.crouch_state = "held"
+
         # Speed Animation Block
-        if self.playing_special == False:
+        if not self.playing_special and not self.key_watcher.caps_lock_on:
             if self.display_speed >= 0.5:
                 if self.current_anim != self.animator.run_frames:
                     self.current_anim = self.animator.run_frames
@@ -146,19 +160,34 @@ class AvatarWindow(QMainWindow):
                     self.idle_start = time.time()
                 self.combo = 0
 
-        # Healing animation Block
-        if time.time() - self.idle_start >= 15:
+        # Healing Animation Block
+        if time.time() - self.idle_start >= 30:
             if self.playing_special == False and self.current_anim == self.animator.idle_frames:
                 self.current_anim = self.animator.healing_frames
                 self.current_frame = 0
                 self.playing_special = True
                 self.idle_start = time.time()
 
+        # Crouching Animation Block
+        if self.key_watcher.caps_lock_on != self.last_seen_caps:
+            self.last_seen_caps = self.key_watcher.caps_lock_on
+            if self.key_watcher.caps_lock_on and not self.playing_special:
+                halfway = len(self.animator.crouching_frames) // 2
 
-        # Wrap it back 0 when it exceeds the length of self.current_anim
+                self.current_anim = self.animator.crouching_frames
+                self.crouch_state = "entering"
+                self.halfway = len(self.animator.crouching_frames) // 2
+                self.current_frame = 0
+            
+            elif not self.key_watcher.caps_lock_on and self.current_anim == self.animator.crouching_frames:
+                self.crouch_state = "exiting"
+                self.current_frame = self.halfway
+
+
+        # Wrap Around Then Convert Block
         if self.current_frame >= len(self.current_anim):
             self.current_frame = 0
-        # Grab the current frame from self. current_anim
+        # Grab the current frame from self.current_anim
         frame = self.current_anim[int(self.current_frame)]
         # Convert it with pil_to_pixmap and update self.label.setPixmap()
         pilledFrame = pil_to_pixmap(frame)
