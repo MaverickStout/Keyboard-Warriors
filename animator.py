@@ -13,67 +13,55 @@ class Animator:
         self.jump_frames = self.load_sheet(os.path.join(BASE_DIR, "sprites/jump.png"), cols=4, rows=6)
         self.dodge_frames = self.load_sheet(os.path.join(BASE_DIR, "sprites/back dodge(fx included).png"), cols=4, rows=6)
         self.atk_frames = self.load_sheet(os.path.join(BASE_DIR, "sprites/1x atk_merged.png"), cols=4, rows=5)
+        self.healing_frames = self.load_sheet(os.path.join(BASE_DIR, "sprites/healing_merged.png"), cols=3, rows=6)
+
+        self.idle_frames = self.normalize_frames(self.idle_frames)
 
         self.idle_frames = [
             f.resize((f.width * scale, f.height * scale), Image.NEAREST)
             for f in self.idle_frames
         ]
 
+        self.walk_frames = self.normalize_frames(self.walk_frames)
+
         self.walk_frames = [
             f.resize((f.width * scale, f.height * scale), Image.NEAREST)
             for f in self.walk_frames
         ]
+
+        self.run_frames = self.normalize_frames(self.run_frames)
 
         self.run_frames = [
             f.resize((f.width * scale, f.height * scale), Image.NEAREST)
             for f in self.run_frames
         ]
 
-        self.jump_frames = [
-            f.crop(f.getbbox())
-            for f in self.jump_frames
-        ]
+        self.jump_frames = self.normalize_frames(self.jump_frames)
 
         self.jump_frames = [
             f.resize((f.width * scale, f.height * scale), Image.NEAREST)
             for f in self.jump_frames
         ]
 
+        self.dodge_frames = self.normalize_frames(self.dodge_frames)
+
         self.dodge_frames = [
             f.resize((f.width * scale, f.height * scale), Image.NEAREST)
             for f in self.dodge_frames
         ]
-        
-        self.dodge_frames = [
-            f.crop(f.getbbox())
-            for f in self.dodge_frames
-        ]
 
-        self.dodge_frames = [
-            ImageOps.expand(f, border=10, fill=(0,0,0,0))
-            # left, top, right, bottom
-            for f in self.dodge_frames           
-        ]
-
-        self.atk_frames = [
-            f for f in self.atk_frames
-            if f.getbbox() is not None
-        ]
-
-        all_boxes = [f.getbbox() for f in self.atk_frames if f.getbbox()]
-        left = min(b[0] for b in all_boxes)
-        top = min(b[1] for b in all_boxes)
-        right = max(b[2] for b in all_boxes)
-        bottom = max(b[3] for b in all_boxes)
-
-        self.atk_frames = [
-            f.crop((left, top, right, bottom))
-            for f in self.atk_frames
-        ]
+        self.atk_frames = self.normalize_frames(self.atk_frames)
 
         self.atk_frames = [
             f.resize((f.width * scale, f.height * scale), Image.NEAREST)
             for f in self.atk_frames
+        ]
+
+        self.healing_frames = self.normalize_frames(self.healing_frames)
+
+        self.healing_frames = [
+            f.resize((f.width * scale, f.height * scale), Image.NEAREST)
+            for f in self.healing_frames
         ]
 
         # Test Prints
@@ -86,10 +74,12 @@ class Animator:
         print(f"run frame 0 bounds: {find_content_bounds(self.run_frames[0])}")
         print(f"jump frame 0 bounds: {find_content_bounds(self.jump_frames[0])}")
         print(f"dodge frame 0 bounds: {find_content_bounds(self.dodge_frames[0])}")
+        print(f"healing frame 0 bounds: {find_content_bounds(self.healing_frames[0])}")
         print(f"run frame 0 size: {self.run_frames[0].size}")
         print(f"atk frame 0 size: {self.atk_frames[0].size}")
         print(f"jump frame 0 size: {self.jump_frames[0].size}")
         print(f"dodge frame 0 size: {self.dodge_frames[0].size}")
+        print(f"healing frame 0 size: {self.healing_frames[0].size}")
 
     def load_strip(self, path, frame_width, frame_height):
         # load the image, then loop across it horizontally
@@ -132,6 +122,18 @@ class Animator:
         
         return frame_list
     
+    def normalize_frames(self, frames):
+        # filter empty frames
+        frames = [f for f in frames if f.getbbox() is not None]
+        # find consistent bounding box across all frames
+        all_boxes = [f.getbbox() for f in frames]
+        left = min(b[0] for b in all_boxes)
+        top = min(b[1] for b in all_boxes)
+        right = max(b[2] for b in all_boxes)
+        bottom = max(b[3] for b in all_boxes)
+        # crop all frames to same box
+        return [f.crop((left, top, right, bottom)) for f in frames]
+    
 # sanity check   
 if __name__ == "__main__":
     a = Animator()
@@ -141,3 +143,4 @@ if __name__ == "__main__":
     print(f"jump frames: {len(a.jump_frames)}")
     print(f"dodge frames: {len(a.dodge_frames)}")
     print(f"atk frames: {len(a.atk_frames)}")
+    print(f"healing frames: {len(a.healing_frames)}")

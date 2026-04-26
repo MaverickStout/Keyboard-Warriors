@@ -32,13 +32,15 @@ class AvatarWindow(QMainWindow):
         self.last_seen_backspace = 0.0
         self.combo = 0
         self.combo_threshold = 20
+        self.idle_start = time.time()
 
         self.anim_offsets = {
             "idle":  (0, 0),
             "walk":  (0, 0),
             "run":   (0, 0),
-            "jump":  (0, 0),
-            "dodge": (0, 0),
+            "jump":  (0, -36),
+            "dodge": (-150, -36),
+            "healing": (0, -36),
             "atk":   (-150, 0),  # shift left to compensate for slash
         }
 
@@ -121,7 +123,7 @@ class AvatarWindow(QMainWindow):
             self.playing_special = False
             self.current_frame = 0
 
-        # Advance self.current_frame
+        # Advance self.current_frame Block
         if self.playing_special:
             self.current_frame += 1
         else:
@@ -141,7 +143,17 @@ class AvatarWindow(QMainWindow):
                 if self.current_anim != self.animator.idle_frames:
                     self.current_anim = self.animator.idle_frames
                     self.current_frame = 0
+                    self.idle_start = time.time()
                 self.combo = 0
+
+        # Healing animation Block
+        if time.time() - self.idle_start >= 15:
+            if self.playing_special == False and self.current_anim == self.animator.idle_frames:
+                self.current_anim = self.animator.healing_frames
+                self.current_frame = 0
+                self.playing_special = True
+                self.idle_start = time.time()
+
 
         # Wrap it back 0 when it exceeds the length of self.current_anim
         if self.current_frame >= len(self.current_anim):
@@ -150,11 +162,19 @@ class AvatarWindow(QMainWindow):
         frame = self.current_anim[int(self.current_frame)]
         # Convert it with pil_to_pixmap and update self.label.setPixmap()
         pilledFrame = pil_to_pixmap(frame)
-        # at the very end of tick, right before setPixmap
+
+        # Offset Check Block
         if self.current_anim == self.animator.atk_frames:
             offset = self.anim_offsets["atk"]
+        elif self.current_anim == self.animator.healing_frames:
+            offset = self.anim_offsets["healing"]
+        elif self.current_anim == self.animator.jump_frames:
+            offset = self.anim_offsets["jump"]
+        elif self.current_anim == self.animator.dodge_frames:
+            offset = self.anim_offsets["dodge"]
         else:
             offset = (0, 0)
+
         self.move(self.base_x + offset[0], self.base_y + offset[1])
         self.label.setPixmap(pilledFrame)
 
