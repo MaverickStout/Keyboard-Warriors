@@ -95,7 +95,7 @@ class AvatarWindow(QMainWindow):
         self.display_speed += (self.speed - self.display_speed) * 0.1
 
         # Attack Combo Check
-        if self.combo >= self.combo_threshold:
+        if self.combo >= self.combo_threshold and self.crouch_state == "none":
             if time.time() - self.special_cooldown > 1.0:
                 self.playing_special = True
                 self.current_anim = self.animator.atk_frames
@@ -105,7 +105,7 @@ class AvatarWindow(QMainWindow):
                 self.combo = 0
 
         # Enter Check
-        if self.key_watcher.last_enter != self.last_seen_enter:
+        if self.key_watcher.last_enter != self.last_seen_enter and self.crouch_state == "none":
             if time.time() - self.special_cooldown > 1.0:
                 self.last_seen_enter = self.key_watcher.last_enter
                 self.playing_special = True
@@ -114,7 +114,7 @@ class AvatarWindow(QMainWindow):
                 self.special_cooldown = time.time()
 
         # Backspace Check
-        if self.key_watcher.last_backspace != self.last_seen_backspace:
+        if self.key_watcher.last_backspace != self.last_seen_backspace and self.crouch_state == "none":
             if time.time() - self.special_cooldown > 1.0:
                 self.last_seen_backspace = self.key_watcher.last_backspace
                 self.playing_special = True
@@ -161,8 +161,8 @@ class AvatarWindow(QMainWindow):
                 self.combo = 0
 
         # Healing Animation Block
-        if time.time() - self.idle_start >= 30:
-            if self.playing_special == False and self.current_anim == self.animator.idle_frames:
+        if time.time() - self.idle_start >= 30 and self.crouch_state == "none":
+            if self.playing_special == False and  self.current_anim == self.animator.idle_frames:
                 self.current_anim = self.animator.healing_frames
                 self.current_frame = 0
                 self.playing_special = True
