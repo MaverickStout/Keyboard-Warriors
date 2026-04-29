@@ -41,6 +41,8 @@ class AvatarWindow(QMainWindow):
         self.was_running = False
         self.backspace_cooldown = 0.0
         self.last_seen_follow = False
+        self.hurt_state = "none"
+        self.hurt_halfway = 0
 
         self.anim_offsets = {
             "idle":  (0, 0),
@@ -103,9 +105,15 @@ class AvatarWindow(QMainWindow):
         if self.key_watcher.mouse_follow_on:
             self.base_x = QCursor.pos().x() - self.width() // 2
             self.base_y = QCursor.pos().y() - self.height() // 2
+            if self.last_seen_follow != self.key_watcher.mouse_follow_on:
+                self.current_anim = self.animator.hurt_frames
+                self.hurt_halfway = len(self.animator.hurt_frames) // 2
+                self.hurt_state = "entering"
+                self.current_frame = 0
         elif self.last_seen_follow != self.key_watcher.mouse_follow_on:
-            self.base_x = QCursor.pos().x() - self.width() // 2
-            self.base_y = QCursor.pos().y() - self.height() // 2
+            self.hurt_state = "exiting"
+            self.current_frame = self.hurt_halfway
+            self.current_anim = self.animator.hurt_frames
         self.last_seen_follow = self.key_watcher.mouse_follow_on
 
         # Attack Combo Check
@@ -143,14 +151,25 @@ class AvatarWindow(QMainWindow):
                 self.crouch_state = "none"
                 self.current_anim = self.animator.idle_frames
                 self.current_frame = 0
+            elif self.hurt_state == "exiting":
+                self.hurt_state = "none"
+                self.current_anim = self.animator.healing_frames
+                self.current_frame = 0
+                self.playing_special = True
             else:
                 self.playing_special = False
                 self.current_frame = 0
 
+        if self.hurt_state == "exiting" and self.current_frame >= len(self.animator.hurt_frames) - 1:
+            self.hurt_state = "none"
+            self.current_anim = self.animator.healing_frames
+            self.current_frame = 0
+            self.playing_special = True
+
         # Advance self.current_frame Block
         if self.crouch_state == "held" and self.current_anim == self.animator.crouching_frames:
             self.current_frame = self.halfway  # freeze here
-        elif self.playing_special or self.current_anim == self.animator.crouching_frames:
+        elif self.playing_special or self.current_anim == self.animator.crouching_frames or self.current_anim == self.animator.hurt_frames:
             self.current_frame += 1
         else:
             self.current_frame += 0.5 + (self.speed * 12)
@@ -158,8 +177,14 @@ class AvatarWindow(QMainWindow):
         if self.crouch_state == "entering" and self.current_frame >= self.halfway:
             self.crouch_state = "held"
 
+        if self.hurt_state == "held":
+            self.current_frame = self.hurt_halfway
+
+        if self.hurt_state == "entering" and self.current_frame >= self.hurt_halfway:
+            self.hurt_state = "held"
+
         # Speed Animation Block
-        if not self.playing_special and not self.key_watcher.caps_lock_on:
+        if not self.playing_special and not self.key_watcher.caps_lock_on and not self.key_watcher.mouse_follow_on and self.hurt_state == "none":
             if self.display_speed >= 0.5:
                 self.was_running = True
                 if self.current_anim != self.animator.run_frames:
@@ -202,6 +227,7 @@ class AvatarWindow(QMainWindow):
                 self.current_anim = self.animator.crouching_frames
                 self.crouch_state = "entering"
                 self.halfway = len(self.animator.crouching_frames) // 2
+                self.hurt_halfway = len(self.animator.hurt_frames) // 2
                 self.current_frame = 0
             
             elif not self.key_watcher.caps_lock_on and self.current_anim == self.animator.crouching_frames:
