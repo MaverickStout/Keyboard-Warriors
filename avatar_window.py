@@ -9,6 +9,9 @@ import io
 import animator
 import key_watcher
 import time
+import os
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def pil_to_pixmap(pil_image):
     buffer = io.BytesIO()
@@ -34,7 +37,6 @@ class AvatarWindow(QMainWindow):
         self.combo_threshold = 40
         self.idle_start = time.time()
         self.crouch_state = "none" # entering | held | exiting
-        self.last_seen_caps = False
         self.halfway = 0
         self.prev_display_speed = 0.0
         self.prev_speed = 0
@@ -45,13 +47,16 @@ class AvatarWindow(QMainWindow):
         self.hurt_halfway = 0
 
         self.anim_offsets = {
-            "idle":  (0, 0),
-            "walk":  (0, 0),
-            "run":   (0, 0),
-            "jump":  (0, -36),
-            "dodge": (-120, -10),
-            "healing": (0, -36),
-            "atk":   (-150, 0),  # shift left to compensate for slash
+            "idle":           (0, 0),
+            "walk":           (0, 0),
+            "run":            (0, 0),
+            "heal":           (0, -36),
+            "attack":         (-150, 0),
+            "movement":       (0, 0),
+            "after_movement": (0, -36),
+            "caps_lock":      (0, 0),
+            "backspace":      (-120, -10),
+            "enter":          (0, -36)
         }
 
         # setup timer
@@ -77,19 +82,23 @@ class AvatarWindow(QMainWindow):
         self.base_y = screen.height() - 520
         self.move(self.base_x, self.base_y)
 
-        self.animator = animator.Animator(scale=3)
+        self.animator = animator.Animator(os.path.join(BASE_DIR, "characters/zero2"))
         self.key_watcher = key_watcher.KeyWatcher()
-        self.current_anim = self.animator.idle_frames
+        self.last_seen_caps = self.key_watcher.caps_lock_on
+        self.current_anim = self.animator.frames["idle"]
         self.label = QLabel(self)
         self.label.setScaledContents(False)
         self.label.setFixedSize(self.width(), self.height())
         self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        frame = self.animator.idle_frames[0]
+        frame = self.animator.frames["idle"][0]
         pilled_frame = pil_to_pixmap(frame)
         self.label.setPixmap(pilled_frame)
         self.setCentralWidget(self.label)
 
     def tick(self):
+
+        if self.key_watcher.quit:
+            QApplication.quit()
 
         if self.last_seen_keypress != self.key_watcher.last_keypress:
             self.speed = min(1.0, self.speed + 0.15)
@@ -106,22 +115,21 @@ class AvatarWindow(QMainWindow):
             self.base_x = QCursor.pos().x() - self.width() // 2
             self.base_y = QCursor.pos().y() - self.height() // 2
             if self.last_seen_follow != self.key_watcher.mouse_follow_on:
-                self.current_anim = self.animator.hurt_frames
-                self.hurt_halfway = len(self.animator.hurt_frames) // 2
+                self.current_anim = self.animator.frames["movement"]
+                self.hurt_halfway = len(self.animator.frames["movement"]) // 2
                 self.hurt_state = "entering"
                 self.current_frame = 0
         elif self.last_seen_follow != self.key_watcher.mouse_follow_on:
             self.hurt_state = "exiting"
             self.current_frame = self.hurt_halfway
-            self.current_anim = self.animator.hurt_frames
+            self.current_anim = self.animator.frames["movement"]
         self.last_seen_follow = self.key_watcher.mouse_follow_on
 
         # Attack Combo Check
         if self.combo >= self.combo_threshold and self.crouch_state == "none":
             if time.time() - self.special_cooldown > 1.0:
                 self.playing_special = True
-                self.current_anim = self.animator.atk_frames
-                offset = self.anim_offsets["atk"]
+                self.current_anim = self.animator.frames["attack"]
                 self.current_frame = 0
                 self.special_cooldown = time.time()
                 self.combo = 0
@@ -131,7 +139,7 @@ class AvatarWindow(QMainWindow):
             if time.time() - self.special_cooldown > 1.0:
                 self.last_seen_enter = self.key_watcher.last_enter
                 self.playing_special = True
-                self.current_anim = self.animator.jump_frames
+                self.current_anim = self.animator.frames["enter"]
                 self.current_frame = 0
                 self.special_cooldown = time.time()
 
@@ -140,7 +148,7 @@ class AvatarWindow(QMainWindow):
             if time.time() - self.backspace_cooldown > 3.0:
                 self.last_seen_backspace = self.key_watcher.last_backspace
                 self.playing_special = True
-                self.current_anim = self.animator.dodge_frames
+                self.current_anim = self.animator.frames["backspace"]
                 self.current_frame = 0
                 self.special_cooldown = time.time()
                 self.backspace_cooldown = time.time()
@@ -149,27 +157,27 @@ class AvatarWindow(QMainWindow):
         if self.current_frame >= len(self.current_anim) - 1:
             if self.crouch_state == "exiting":
                 self.crouch_state = "none"
-                self.current_anim = self.animator.idle_frames
+                self.current_anim = self.animator.frames["idle"]
                 self.current_frame = 0
             elif self.hurt_state == "exiting":
                 self.hurt_state = "none"
-                self.current_anim = self.animator.healing_frames
+                self.current_anim = self.animator.frames["heal"]
                 self.current_frame = 0
                 self.playing_special = True
             else:
                 self.playing_special = False
                 self.current_frame = 0
 
-        if self.hurt_state == "exiting" and self.current_frame >= len(self.animator.hurt_frames) - 1:
+        if self.hurt_state == "exiting" and self.current_frame >= len(self.animator.frames["movement"]) - 1:
             self.hurt_state = "none"
-            self.current_anim = self.animator.healing_frames
+            self.current_anim = self.animator.frames["heal"]
             self.current_frame = 0
             self.playing_special = True
 
         # Advance self.current_frame Block
-        if self.crouch_state == "held" and self.current_anim == self.animator.crouching_frames:
+        if self.crouch_state == "held" and self.current_anim == self.animator.frames["caps_lock"]:
             self.current_frame = self.halfway  # freeze here
-        elif self.playing_special or self.current_anim == self.animator.crouching_frames or self.current_anim == self.animator.hurt_frames:
+        elif self.playing_special or self.current_anim == self.animator.frames["caps_lock"] or self.current_anim == self.animator.frames["movement"]:
             self.current_frame += 1
         else:
             self.current_frame += 0.5 + (self.speed * 12)
@@ -187,33 +195,33 @@ class AvatarWindow(QMainWindow):
         if not self.playing_special and not self.key_watcher.caps_lock_on and not self.key_watcher.mouse_follow_on and self.hurt_state == "none":
             if self.display_speed >= 0.5:
                 self.was_running = True
-                if self.current_anim != self.animator.run_frames:
-                    self.current_anim = self.animator.run_frames
+                if self.current_anim != self.animator.frames["run"]:
+                    self.current_anim = self.animator.frames["run"]
                     self.current_frame = 0
             elif self.display_speed >= 0.1:
-                if self.current_anim != self.animator.walk_frames:
-                    self.current_anim = self.animator.walk_frames
+                if self.current_anim != self.animator.frames["walk"]:
+                    self.current_anim = self.animator.frames["walk"]
                     self.current_frame = 0
             else:
-                if self.current_anim != self.animator.idle_frames:
-                    self.current_anim = self.animator.idle_frames
+                if self.current_anim != self.animator.frames["idle"]:
+                    self.current_anim = self.animator.frames["idle"]
                     self.current_frame = 0
                     self.idle_start = time.time()
                 self.combo = 0
 
         # Slide animation Block
-        if self.was_running and self.display_speed < 0.25:
-            if time.time() - self.special_cooldown > 1.0:
-                self.was_running = False
-                self.playing_special = True
-                self.current_anim = self.animator.slide_frames
-                self.current_frame = 0
-                self.special_cooldown = time.time()
+        #if self.was_running and self.display_speed < 0.25:
+        #    if time.time() - self.special_cooldown > 1.0:
+        #        self.was_running = False
+        #        self.playing_special = True
+        #        self.current_anim = self.animator.slide_frames
+        #        self.current_frame = 0
+        #        self.special_cooldown = time.time()
 
         # Healing Animation Block
         if time.time() - self.idle_start >= 30 and self.crouch_state == "none":
-            if self.playing_special == False and  self.current_anim == self.animator.idle_frames:
-                self.current_anim = self.animator.healing_frames
+            if self.playing_special == False and  self.current_anim == self.animator.frames["idle"]:
+                self.current_anim = self.animator.frames["heal"]
                 self.current_frame = 0
                 self.playing_special = True
                 self.idle_start = time.time()
@@ -222,15 +230,15 @@ class AvatarWindow(QMainWindow):
         if self.key_watcher.caps_lock_on != self.last_seen_caps:
             self.last_seen_caps = self.key_watcher.caps_lock_on
             if self.key_watcher.caps_lock_on and not self.playing_special:
-                halfway = len(self.animator.crouching_frames) // 2
+                halfway = len(self.animator.frames["caps_lock"]) // 2
 
-                self.current_anim = self.animator.crouching_frames
+                self.current_anim = self.animator.frames["caps_lock"]
                 self.crouch_state = "entering"
-                self.halfway = len(self.animator.crouching_frames) // 2
-                self.hurt_halfway = len(self.animator.hurt_frames) // 2
+                self.halfway = len(self.animator.frames["caps_lock"]) // 2
+                self.hurt_halfway = len(self.animator.frames["movement"]) // 2
                 self.current_frame = 0
             
-            elif not self.key_watcher.caps_lock_on and self.current_anim == self.animator.crouching_frames:
+            elif not self.key_watcher.caps_lock_on and self.current_anim == self.animator.frames["caps_lock"]:
                 self.crouch_state = "exiting"
                 self.current_frame = self.halfway
 
@@ -244,14 +252,14 @@ class AvatarWindow(QMainWindow):
         pilledFrame = pil_to_pixmap(frame)
 
         # Offset Check Block
-        if self.current_anim == self.animator.atk_frames:
-            offset = self.anim_offsets["atk"]
-        elif self.current_anim == self.animator.healing_frames:
-            offset = self.anim_offsets["healing"]
-        elif self.current_anim == self.animator.jump_frames:
-            offset = self.anim_offsets["jump"]
-        elif self.current_anim == self.animator.dodge_frames:
-            offset = self.anim_offsets["dodge"]
+        if self.current_anim == self.animator.frames["attack"]:
+            offset = self.anim_offsets["attack"]
+        elif self.current_anim == self.animator.frames["heal"]:
+            offset = self.anim_offsets["heal"]
+        elif self.current_anim == self.animator.frames["enter"]:
+            offset = self.anim_offsets["enter"]
+        elif self.current_anim == self.animator.frames["backspace"]:
+            offset = self.anim_offsets["backspace"]
         else:
             offset = (0, 0)
 
