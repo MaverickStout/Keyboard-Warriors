@@ -1,11 +1,11 @@
-import sys
 from PyQt6.QtWidgets import QApplication, QMainWindow, QLabel
 from PyQt6.QtCore import Qt
 from PyQt6.QtCore import QTimer
-
 from PyQt6.QtGui import QPixmap, QImage
-import io
+from PyQt6.QtGui import QCursor
 
+import sys
+import io
 import animator
 import key_watcher
 import time
@@ -36,6 +36,11 @@ class AvatarWindow(QMainWindow):
         self.crouch_state = "none" # entering | held | exiting
         self.last_seen_caps = False
         self.halfway = 0
+        self.prev_display_speed = 0.0
+        self.prev_speed = 0
+        self.was_running = False
+        self.backspace_cooldown = 0.0
+        self.last_seen_follow = False
 
         self.anim_offsets = {
             "idle":  (0, 0),
@@ -94,6 +99,15 @@ class AvatarWindow(QMainWindow):
 
         self.display_speed += (self.speed - self.display_speed) * 0.1
 
+        # Mouse Follow Block
+        if self.key_watcher.mouse_follow_on:
+            self.base_x = QCursor.pos().x() - self.width() // 2
+            self.base_y = QCursor.pos().y() - self.height() // 2
+        elif self.last_seen_follow != self.key_watcher.mouse_follow_on:
+            self.base_x = QCursor.pos().x() - self.width() // 2
+            self.base_y = QCursor.pos().y() - self.height() // 2
+        self.last_seen_follow = self.key_watcher.mouse_follow_on
+
         # Attack Combo Check
         if self.combo >= self.combo_threshold and self.crouch_state == "none":
             if time.time() - self.special_cooldown > 1.0:
@@ -115,12 +129,13 @@ class AvatarWindow(QMainWindow):
 
         # Backspace Check
         if self.key_watcher.last_backspace != self.last_seen_backspace and self.crouch_state == "none":
-            if time.time() - self.special_cooldown > 1.0:
+            if time.time() - self.backspace_cooldown > 3.0:
                 self.last_seen_backspace = self.key_watcher.last_backspace
                 self.playing_special = True
                 self.current_anim = self.animator.dodge_frames
                 self.current_frame = 0
                 self.special_cooldown = time.time()
+                self.backspace_cooldown = time.time()
 
         # Special Finish Block
         if self.current_frame >= len(self.current_anim) - 1:
@@ -146,6 +161,7 @@ class AvatarWindow(QMainWindow):
         # Speed Animation Block
         if not self.playing_special and not self.key_watcher.caps_lock_on:
             if self.display_speed >= 0.5:
+                self.was_running = True
                 if self.current_anim != self.animator.run_frames:
                     self.current_anim = self.animator.run_frames
                     self.current_frame = 0
@@ -159,6 +175,15 @@ class AvatarWindow(QMainWindow):
                     self.current_frame = 0
                     self.idle_start = time.time()
                 self.combo = 0
+
+        # Slide animation Block
+        if self.was_running and self.display_speed < 0.25:
+            if time.time() - self.special_cooldown > 1.0:
+                self.was_running = False
+                self.playing_special = True
+                self.current_anim = self.animator.slide_frames
+                self.current_frame = 0
+                self.special_cooldown = time.time()
 
         # Healing Animation Block
         if time.time() - self.idle_start >= 30 and self.crouch_state == "none":
@@ -206,6 +231,8 @@ class AvatarWindow(QMainWindow):
 
         self.move(self.base_x + offset[0], self.base_y + offset[1])
         self.label.setPixmap(pilledFrame)
+        self.prev_display_speed = self.display_speed
+        self.prev_speed = self.speed
 
 def main():
     import signal

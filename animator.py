@@ -15,6 +15,7 @@ class Animator:
         self.atk_frames = self.load_sheet(os.path.join(BASE_DIR, "sprites/1x atk_merged.png"), cols=4, rows=5)
         self.healing_frames = self.load_sheet(os.path.join(BASE_DIR, "sprites/healing_merged.png"), cols=3, rows=6)
         self.crouching_frames = self.load_sheet(os.path.join(BASE_DIR, "sprites/crouching.png"), cols=3, rows=5)
+        self.slide_frames = self.load_sheet(os.path.join(BASE_DIR, "sprites/slide_merged.png"), cols=3, rows=6)
 
         self.idle_frames = self.normalize_frames(self.idle_frames)
 
@@ -72,6 +73,13 @@ class Animator:
             for f in self.crouching_frames
         ]
 
+        self.slide_frames = self.normalize_frames(self.slide_frames)
+
+        self.slide_frames = [
+            f.resize((f.width * scale, f.height * scale), Image.NEAREST)
+            for f in self.slide_frames
+        ]
+
         # Test Prints
         print(f"dodge frame size: {self.dodge_frames[0].size}")
 
@@ -90,6 +98,7 @@ class Animator:
         print(f"dodge frame 0 size: {self.dodge_frames[0].size}")
         print(f"healing frame 0 size: {self.healing_frames[0].size}")
         print(f"crouching frame 0 size: {self.crouching_frames[0].size}")
+        print(f"slide frames 0 size: {self.slide_frames[0].size}")
 
     def load_strip(self, path, frame_width, frame_height):
         # load the image, then loop across it horizontally
@@ -155,3 +164,4 @@ if __name__ == "__main__":
     print(f"atk frames: {len(a.atk_frames)}")
     print(f"healing frames: {len(a.healing_frames)}")
     print(f"crouching frames: {len(a.crouching_frames)}")
+    print(f"slide frames: {len(a.slide_frames)}")
