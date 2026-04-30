@@ -1,0 +1,28 @@
+{
+    "name": "Knight",
+    "scale": 3,
+    "sprites": {
+        "idle":           {"file": "Idle_KG_1.png", "cols": 4, "rows": 1, "type": "strip"},
+        "walk":           {"file": "Walking_KG_1.png", "cols": 7, "rows": 1, "type": "strip"},
+        "run":            {"file": "Dashing_KG_1.png",  "cols": 4, "rows": 1, "type": "strip"},
+        "heal":           {"file": "Talking_KG.png", "cols": 4, "rows": 1, "type": "strip"},
+        "attack":         {"file": "Attack_KG_1.png", "cols": 6, "rows": 1, "type": "strip"},
+        "movement":       {"file": "Hurt_KG_1.png", "cols": 4, "rows": 1, "type": "strip"},
+        "after_movement": {"file": "Idle_KG_2.png", "cols": 4, "rows": 1, "type": "strip"},
+        "caps_lock":      {"file": "Crouching_Idle_KG_1.png", "cols": 3, "rows": 1, "type": "stript"},
+        "backspace":      {"file": "Attack_KG_4.png", "cols": 5, "rows": 1, "type": "strip"},
+        "enter":          {"file": "Jump_KG_1.png", "cols": 6, "rows": 1, "type": "strip"}
+    },
+    "offsets": {
+        "idle":           [0, 0],
+        "walk":           [0, 0],
+        "run":            [0, 0],
+        "heal":           [0, 0],
+        "attack":         [0, 0],
+        "movement":       [0, 0],
+        "after_movement": [0, 0],
+        "caps_lock":      [0, 0],
+        "backspace":      [0, 0],
+        "enter":          [0, 0]
+    }
+}

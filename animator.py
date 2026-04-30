@@ -84,6 +84,9 @@ class Animator:
     
 # sanity check   
 if __name__ == "__main__":
-    a = Animator(os.path.join(BASE_DIR, "characters/zero2"))
-    for slot, frames in a.frames.items():
-        print(f"{slot}: {len(frames)} frames")
+    characters = ["zero2", "knight", "knight2", "samurai"]
+    for char in characters:
+        print(f"\n--- {char} ---")
+        a = Animator(os.path.join(BASE_DIR, f"characters/{char}"))
+        for slot, frames in a.frames.items():
+            print(f"{slot}: {len(frames)} frames")

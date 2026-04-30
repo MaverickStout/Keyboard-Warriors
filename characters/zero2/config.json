@@ -2,16 +2,16 @@
     "name": "Zero2",
     "scale": 3,
     "sprites": {
-        "idle": {"file": "idle.png", "cols": 10, "rows": 1, "type": "strip"},
-        "walk": {"file": "walk.png", "cols": 4, "rows": 6, "type": "sheet"},
-        "run": {"file": "run.png",  "cols": 4, "rows": 5, "type": "sheet"},
-        "heal": {"file": "healing_merged.png", "cols": 3, "rows": 6, "type": "sheet"},
-        "attack": {"file": "1x atk_merged.png", "cols": 4, "rows": 5, "type": "sheet"},
-        "movement": {"file": "hard hit.png", "cols": 6, "rows": 6, "type": "sheet"},
+        "idle":           {"file": "idle.png", "cols": 10, "rows": 1, "type": "strip"},
+        "walk":           {"file": "walk.png", "cols": 4, "rows": 6, "type": "sheet"},
+        "run":            {"file": "run.png",  "cols": 4, "rows": 5, "type": "sheet"},
+        "heal":           {"file": "healing_merged.png", "cols": 3, "rows": 6, "type": "sheet"},
+        "attack":         {"file": "1x atk_merged.png", "cols": 4, "rows": 5, "type": "sheet"},
+        "movement":       {"file": "hard hit.png", "cols": 6, "rows": 6, "type": "sheet"},
         "after_movement": {"file": "healing_merged.png", "cols": 3, "rows": 6, "type": "sheet"},
-        "caps_lock": {"file": "crouching.png", "cols": 3, "rows": 5, "type": "sheet"},
-        "backspace": {"file": "back dodge(fx included).png", "cols": 4, "rows": 6, "type": "sheet"},
-        "enter": {"file": "jump.png", "cols": 4, "rows": 6, "type": "sheet"}
+        "caps_lock":      {"file": "crouching.png", "cols": 3, "rows": 5, "type": "sheet"},
+        "backspace":      {"file": "back dodge(fx included).png", "cols": 4, "rows": 6, "type": "sheet"},
+        "enter":          {"file": "jump.png", "cols": 4, "rows": 6, "type": "sheet"}
     },
     "offsets": {
         "idle":           [0, 0],

@@ -82,7 +82,7 @@ class AvatarWindow(QMainWindow):
         self.base_y = screen.height() - 520
         self.move(self.base_x, self.base_y)
 
-        self.animator = animator.Animator(os.path.join(BASE_DIR, "characters/zero2"))
+        self.animator = animator.Animator(os.path.join(BASE_DIR, "characters/knight2"))
         self.key_watcher = key_watcher.KeyWatcher()
         self.last_seen_caps = self.key_watcher.caps_lock_on
         self.current_anim = self.animator.frames["idle"]

@@ -1,0 +1,28 @@
+{
+    "name": "Samurai",
+    "scale": 3,
+    "sprites": {
+        "idle":           {"file": "IDLE.png", "cols": 10, "rows": 1, "type": "strip"},
+        "walk":           {"file": "WALK.png", "cols": 12, "rows": 1, "type": "strip"},
+        "run":            {"file": "RUN.png",  "cols": 16, "rows": 1, "type": "strip"},
+        "heal":           {"file": "HEALING.png", "cols": 15, "rows": 1, "type": "strip"},
+        "attack":         {"file": "ATTACK 1.png", "cols": 7, "rows": 1, "type": "strip"},
+        "movement":       {"file": "HURT.png", "cols": 4, "rows": 1, "type": "strip"},
+        "after_movement": {"file": "HEALING.png", "cols": 15, "rows": 1, "type": "strip"},
+        "caps_lock":      {"file": "DEFEND.png", "cols": 6, "rows": 1, "type": "strip"},
+        "backspace":      {"file": "ATTACK 1.png", "cols": 7, "rows": 1, "type": "strip"},
+        "enter":          {"file": "JUMP.png", "cols": 3, "rows": 1, "type": "strip"}
+    },
+    "offsets": {
+        "idle":           [0, 0],
+        "walk":           [0, 0],
+        "run":            [0, 0],
+        "heal":           [0, 0],
+        "attack":         [0, 0],
+        "movement":       [0, 0],
+        "after_movement": [0, 0],
+        "caps_lock":      [0, 0],
+        "backspace":      [0, 0],
+        "enter":          [0, 0]
+    }
+}
