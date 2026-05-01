@@ -5,14 +5,14 @@ from PIL import Image, ImageOps
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 class Animator:
-    def __init__(self, character_path):
+    def __init__(self, character_path, scale_override=None):
         self.character_path = character_path
         config_path = os.path.join(character_path, "config.json")
 
         with open(config_path, "r") as f:
             self.config = json.load(f)
 
-        self.scale = self.config["scale"]
+        self.scale = scale_override if scale_override is not None else self.config["scale"]
         self.frames = {} # all animations stored by slot name
         self.offsets = self.config["offsets"]
 

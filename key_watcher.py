@@ -15,6 +15,7 @@ class KeyWatcher:
         self.caps_lock_on = bool(ctypes.WinDLL("User32.dll").GetKeyState(0x14) & 1)
         self.mouse_follow_on = False
         self.quit = False
+        self.options_open = False
 
         # start listener in background thread
         self.thread = threading.Thread(target=self._start_listener, daemon=True)
@@ -35,6 +36,8 @@ class KeyWatcher:
             self.caps_lock_on = not self.caps_lock_on
         elif key == Key.f8:
             self.mouse_follow_on = not self.mouse_follow_on
+        elif key == Key.f9:
+            self.options_open = not self.options_open
         elif key == Key.f10:
             self.quit = True
         self.last_keypress = now

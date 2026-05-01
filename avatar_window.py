@@ -3,6 +3,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtCore import QTimer
 from PyQt6.QtGui import QPixmap, QImage
 from PyQt6.QtGui import QCursor
+from options_menu import OptionsMenu
 
 import sys
 import io
@@ -21,7 +22,7 @@ def pil_to_pixmap(pil_image):
     return QPixmap.fromImage(qimage)
 
 class AvatarWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, character_path):
         super().__init__()
 
         # instance variables
@@ -82,7 +83,7 @@ class AvatarWindow(QMainWindow):
         self.base_y = screen.height() - 520
         self.move(self.base_x, self.base_y)
 
-        self.animator = animator.Animator(os.path.join(BASE_DIR, "characters/knight2"))
+        self.animator = animator.Animator(character_path)
         self.key_watcher = key_watcher.KeyWatcher()
         self.last_seen_caps = self.key_watcher.caps_lock_on
         self.current_anim = self.animator.frames["idle"]
@@ -94,6 +95,11 @@ class AvatarWindow(QMainWindow):
         pilled_frame = pil_to_pixmap(frame)
         self.label.setPixmap(pilled_frame)
         self.setCentralWidget(self.label)
+        self.options_menu = OptionsMenu(self.animator, character_path, parent=self)
+        self.options_menu.scale_changed.connect(self.on_scale_changed)
+        self.options_menu.offset_changed.connect(self.on_offset_changed)
+        self.last_seen_options = False
+
 
     def tick(self):
 
@@ -124,6 +130,17 @@ class AvatarWindow(QMainWindow):
             self.current_frame = self.hurt_halfway
             self.current_anim = self.animator.frames["movement"]
         self.last_seen_follow = self.key_watcher.mouse_follow_on
+
+        # Options Menu Block
+        if self.key_watcher.options_open != self.last_seen_options:
+            self.last_seen_options = self.key_watcher.options_open
+            if self.key_watcher.options_open:
+                self.options_menu.position_near_avatar(
+                    self.base_x, self.base_y, self.width()
+                )
+                self.options_menu.show()
+            else:
+                self.options_menu.hide()
 
         # Attack Combo Check
         if self.combo >= self.combo_threshold and self.crouch_state == "none":
@@ -268,11 +285,28 @@ class AvatarWindow(QMainWindow):
         self.prev_display_speed = self.display_speed
         self.prev_speed = self.speed
 
+    def on_scale_changed(self, value):
+        """Reload all animations at new scale - called live from options menu"""
+        import os
+        self.animator = animator.Animator(
+            os.path.join(BASE_DIR, self.animator.character_path),
+            scale_override=value
+        )
+        self.current_anim = self.animator.frames["idle"]
+        self.current_frame = 0
+        
+    def on_offset_changed(self, slot, x, y):
+        """Update offset live - called from options menu spinboxes"""
+        self.anim_offsets[slot] = (x, y)
+        # also update the animator's own offsets so save works correctly
+        self.animator.offsets[slot] = [x, y]
+
+
 def main():
     import signal
     signal.signal(signal.SIGINT, signal.SIG_DFL)
     app = QApplication(sys.argv)
-    window = AvatarWindow()
+    window = AvatarWindow(os.path.join(BASE_DIR, "characters/zero2"))
     window.show()
     sys.exit(app.exec())
 
